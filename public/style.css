@@ -1,0 +1,13 @@
+body {
+  background: linear-gradient(to right, #e0f7fa, #f1f8e9);
+  font-family: Arial, sans-serif;
+}
+
+.card {
+  border: none;
+}
+
+h2 {
+  font-weight: bold;
+  color: #000000;
+}

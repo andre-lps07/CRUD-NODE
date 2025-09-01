@@ -1,93 +1,77 @@
-const form = document.getElementById("jogadorForm");
-const lista = document.getElementById("lista");
-const btnSalvar = document.getElementById("btnSalvar");
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("playerForm");
+  const tableBody = document.getElementById("playerTableBody");
+  let editingIndex = null;
 
-function carregarJogadores() {
-  fetch("/api/jogadores")
-    .then(res => res.json())
-    .then(dados => {
-      localStorage.setItem("jogadores", JSON.stringify(dados));
-      renderLista(dados);
+  function getPlayers() {
+    return JSON.parse(localStorage.getItem("players")) || [];
+  }
+
+  function savePlayers(players) {
+    localStorage.setItem("players", JSON.stringify(players));
+  }
+
+  function renderPlayers() {
+    tableBody.innerHTML = "";
+    getPlayers().forEach((player, index) => {
+      const row = `
+        <tr>
+          <td>${player.nome}</td>
+          <td>${player.time}</td>
+          <td>${player.idade}</td>
+          <td>${player.posicao}</td>
+          <td>${player.numero}</td>
+          <td>
+            <button class="btn btn-warning btn-sm me-2" onclick="editPlayer(${index})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePlayer(${index})">Excluir</button>
+          </td>
+        </tr>
+      `;
+      tableBody.innerHTML += row;
     });
-}
+  }
 
-function renderLista(dados) {
-  lista.innerHTML = "";
-  dados.forEach(j => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${j.nome}</td>
-      <td>${j.posicao}</td>
-      <td>${j.time}</td>
-      <td>${j.nacionalidade}</td>
-      <td>${j.numero}</td>
-      <td>
-        <button class="btn btn-sm btn-warning me-2" onclick="editarJogador(${j.id})">Editar</button>
-        <button class="btn btn-sm btn-danger" onclick="removerJogador(${j.id})">Remover</button>
-      </td>
-    `;
-    lista.appendChild(tr);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const player = {
+      nome: document.getElementById("nome").value,
+      time: document.getElementById("time").value,
+      idade: document.getElementById("idade").value,
+      posicao: document.getElementById("posicao").value,
+      numero: document.getElementById("numero").value
+    };
+
+    let players = getPlayers();
+
+    if (editingIndex !== null) {
+      players[editingIndex] = player;
+      editingIndex = null;
+    } else {
+      players.push(player);
+    }
+
+    savePlayers(players);
+    renderPlayers();
+    form.reset();
   });
-}
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const jogador = {
-    nome: document.getElementById("nome").value,
-    posicao: document.getElementById("posicao").value,
-    time: document.getElementById("time").value,
-    nacionalidade: document.getElementById("nacionalidade").value,
-    numero: document.getElementById("numero").value
+  window.editPlayer = (index) => {
+    const player = getPlayers()[index];
+    document.getElementById("nome").value = player.nome;
+    document.getElementById("time").value = player.time;
+    document.getElementById("idade").value = player.idade;
+    document.getElementById("posicao").value = player.posicao;
+    document.getElementById("numero").value = player.numero;
+    editingIndex = index;
   };
 
-  const id = document.getElementById("id").value;
+  window.deletePlayer = (index) => {
+    let players = getPlayers();
+    players.splice(index, 1);
+    savePlayers(players);
+    renderPlayers();
+  };
 
-  if (id) {
-    // Editar
-    await fetch(`/api/jogadores/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(jogador)
-    });
-  } else {
-    // Inserir
-    await fetch("/api/jogadores", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(jogador)
-    });
-  }
-
-  form.reset();
-  document.getElementById("id").value = "";
-  btnSalvar.textContent = "Salvar";
-  carregarJogadores();
+  renderPlayers();
 });
-
-function editarJogador(id) {
-  fetch(`/api/jogadores`)
-    .then(res => res.json())
-    .then(dados => {
-      const jogador = dados.find(j => j.id == id);
-      if (!jogador) return;
-
-      document.getElementById("id").value = jogador.id;
-      document.getElementById("nome").value = jogador.nome;
-      document.getElementById("posicao").value = jogador.posicao;
-      document.getElementById("time").value = jogador.time;
-      document.getElementById("nacionalidade").value = jogador.nacionalidade;
-      document.getElementById("numero").value = jogador.numero;
-
-      btnSalvar.textContent = "Atualizar";
-    });
-}
-
-function removerJogador(id) {
-  if (confirm("Tem certeza que deseja remover este jogador?")) {
-    fetch(`/api/jogadores/${id}`, { method: "DELETE" })
-      .then(() => carregarJogadores());
-  }
-}
-
-carregarJogadores();
